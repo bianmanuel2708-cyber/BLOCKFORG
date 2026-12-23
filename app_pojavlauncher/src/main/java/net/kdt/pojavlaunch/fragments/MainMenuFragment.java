@@ -54,6 +54,10 @@ public class MainMenuFragment extends Fragment {
         Button mInstallJarButton = view.findViewById(R.id.install_jar_button);
         Button mShareLogsButton = view.findViewById(R.id.share_logs_button);
         Button mOpenDirectoryButton = view.findViewById(R.id.open_files_button);
+        Button mModsButton = view.findViewById(R.id.mods_button);
+        android.widget.TextView blockforgLabel = view.findViewById(R.id.blockforg_version_label);
+        blockforgLabel.setText("BLOCKFORG · 1.21.11");
+        mModsButton.setOnClickListener(v -> Tools.swapFragment(requireActivity(), SearchModFragment.class, SearchModFragment.TAG, null));
 
         ImageButton mEditProfileButton = view.findViewById(R.id.edit_profile_button);
         Button mPlayButton = view.findViewById(R.id.play_button);
