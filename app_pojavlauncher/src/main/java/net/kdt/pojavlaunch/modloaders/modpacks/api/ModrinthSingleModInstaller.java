@@ -2,6 +2,7 @@ package net.kdt.pojavlaunch.modloaders.modpacks.api;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.kdt.mcgui.ProgressLayout;
 import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.modloaders.modpacks.models.ModDetail;
@@ -34,6 +35,7 @@ public final class ModrinthSingleModInstaller {
         String versionId = detail.versionIds[selectedVersion];
         JsonObject version = API.get("version/" + versionId, JsonObject.class);
         if (version == null) throw new IOException("Could not load the selected Modrinth version.");
+        if (!supports(version, gameVersion, loader)) throw new IOException("This mod version is not compatible with the selected Minecraft version and mod loader.");
 
         ModDownloader downloader = new ModDownloader(modsDir, true);
         Set<String> downloaded = new HashSet<>();
@@ -58,10 +60,10 @@ public final class ModrinthSingleModInstaller {
                 submitVersionFiles(dependencyVersion, downloader, downloaded);
             }
         }
-        downloader.awaitFinish(new DownloaderProgressWrapper(R.string.modpack_download_downloading_mods, 0));
+        downloader.awaitFinish(new DownloaderProgressWrapper(R.string.modpack_download_downloading_mods, ProgressLayout.INSTALL_MODPACK));
     }
 
-    private static JsonObject chooseVersion(JsonArray versions, String gameVersion, String loader) {
+    private static boolean supports(JsonObject version, String gameVersion, String loader) {\n        if (version == null) return false;\n        JsonArray games = version.getAsJsonArray("game_versions");\n        JsonArray loaders = version.getAsJsonArray("loaders");\n        boolean gameMatch = false, loaderMatch = false;\n        if (games != null) for (int j = 0; j < games.size(); j++) if (gameVersion.equals(games.get(j).getAsString())) gameMatch = true;\n        if (loaders != null) for (int j = 0; j < loaders.size(); j++) if (loader.equals(loaders.get(j).getAsString())) loaderMatch = true;\n        return gameMatch && loaderMatch;\n    }\n\n    private static JsonObject chooseVersion(JsonArray versions, String gameVersion, String loader) {
         if (versions == null) return null;
         for (int i = 0; i < versions.size(); i++) {
             JsonObject candidate = versions.get(i).getAsJsonObject();
