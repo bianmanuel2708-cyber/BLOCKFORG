@@ -13,9 +13,10 @@ import net.kdt.pojavlaunch.value.launcherprofiles.MinecraftProfile;
 import java.io.File;
 import java.io.IOException;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 
-/** Installs a Modrinth project version and its required project dependencies into the active profile. */
+/** Installs a Modrinth project version and its required dependencies into the active profile. */
 public final class ModrinthSingleModInstaller {
     private static final ApiHandler API = new ApiHandler("https://api.modrinth.com/v2");
 
@@ -27,15 +28,14 @@ public final class ModrinthSingleModInstaller {
         String loader = detectLoader(profile.lastVersionId);
         if (loader == null) throw new IOException("Install Fabric, Forge, NeoForge or Quilt before installing mods.");
 
-        File gameDir = Tools.getGameDirPath(profile);
-        File modsDir = new File(gameDir, "mods");
-        if (!modsDir.exists() && !modsDir.mkdirs()) throw new IOException("Could not create the mods folder.");
-
         String gameVersion = detail.mcVersionNames[selectedVersion];
-        String versionId = detail.versionIds[selectedVersion];
-        JsonObject version = API.get("version/" + versionId, JsonObject.class);
-        if (version == null) throw new IOException("Could not load the selected Modrinth version.");
-        if (!supports(version, gameVersion, loader)) throw new IOException("This mod version is not compatible with the selected Minecraft version and mod loader.");
+        JsonObject version = API.get("version/" + detail.versionIds[selectedVersion], JsonObject.class);
+        if (!supports(version, gameVersion, loader)) {
+            throw new IOException("This mod version is not compatible with the selected Minecraft version and mod loader.");
+        }
+
+        File modsDir = new File(Tools.getGameDirPath(profile), "mods");
+        if (!modsDir.exists() && !modsDir.mkdirs()) throw new IOException("Could not create the mods folder.");
 
         ModDownloader downloader = new ModDownloader(modsDir, true);
         Set<String> downloaded = new HashSet<>();
@@ -46,33 +46,52 @@ public final class ModrinthSingleModInstaller {
             for (int i = 0; i < dependencies.size(); i++) {
                 JsonObject dependency = dependencies.get(i).getAsJsonObject();
                 if (!"required".equals(string(dependency, "dependency_type"))) continue;
-                String dependencyVersionId = string(dependency, "version_id");
+                String versionId = string(dependency, "version_id");
                 JsonObject dependencyVersion;
-                if (dependencyVersionId != null) {
-                    dependencyVersion = API.get("version/" + dependencyVersionId, JsonObject.class);
+                if (versionId != null) {
+                    dependencyVersion = API.get("version/" + versionId, JsonObject.class);
+                    if (!supports(dependencyVersion, gameVersion, loader)) {
+                        throw new IOException("A required dependency is incompatible with the selected profile.");
+                    }
                 } else {
                     String projectId = string(dependency, "project_id");
-                    if (projectId == null) continue;
+                    if (projectId == null) throw new IOException("A required dependency is missing from Modrinth metadata.");
                     JsonArray candidates = API.get("project/" + projectId + "/version", JsonArray.class);
                     dependencyVersion = chooseVersion(candidates, gameVersion, loader);
                 }
-                if (dependencyVersion == null) throw new IOException("A required dependency is unavailable for " + gameVersion + " (" + loader + ").");
+                if (dependencyVersion == null) {
+                    throw new IOException("A required dependency is unavailable for " + gameVersion + " (" + loader + ").");
+                }
                 submitVersionFiles(dependencyVersion, downloader, downloaded);
             }
         }
         downloader.awaitFinish(new DownloaderProgressWrapper(R.string.modpack_download_downloading_mods, ProgressLayout.INSTALL_MODPACK));
     }
 
-    private static boolean supports(JsonObject version, String gameVersion, String loader) {\n        if (version == null) return false;\n        JsonArray games = version.getAsJsonArray("game_versions");\n        JsonArray loaders = version.getAsJsonArray("loaders");\n        boolean gameMatch = false, loaderMatch = false;\n        if (games != null) for (int j = 0; j < games.size(); j++) if (gameVersion.equals(games.get(j).getAsString())) gameMatch = true;\n        if (loaders != null) for (int j = 0; j < loaders.size(); j++) if (loader.equals(loaders.get(j).getAsString())) loaderMatch = true;\n        return gameMatch && loaderMatch;\n    }\n\n    private static JsonObject chooseVersion(JsonArray versions, String gameVersion, String loader) {
+    private static boolean supports(JsonObject version, String gameVersion, String loader) {
+        if (version == null) return false;
+        JsonArray games = version.getAsJsonArray("game_versions");
+        JsonArray loaders = version.getAsJsonArray("loaders");
+        boolean gameMatch = false;
+        boolean loaderMatch = false;
+        if (games != null) {
+            for (int i = 0; i < games.size(); i++) {
+                if (gameVersion.equals(games.get(i).getAsString())) gameMatch = true;
+            }
+        }
+        if (loaders != null) {
+            for (int i = 0; i < loaders.size(); i++) {
+                if (loader.equals(loaders.get(i).getAsString())) loaderMatch = true;
+            }
+        }
+        return gameMatch && loaderMatch;
+    }
+
+    private static JsonObject chooseVersion(JsonArray versions, String gameVersion, String loader) {
         if (versions == null) return null;
         for (int i = 0; i < versions.size(); i++) {
             JsonObject candidate = versions.get(i).getAsJsonObject();
-            JsonArray games = candidate.getAsJsonArray("game_versions");
-            JsonArray loaders = candidate.getAsJsonArray("loaders");
-            boolean gameMatch = false, loaderMatch = false;
-            if (games != null) for (int j = 0; j < games.size(); j++) if (gameVersion.equals(games.get(j).getAsString())) gameMatch = true;
-            if (loaders != null) for (int j = 0; j < loaders.size(); j++) if (loader.equals(loaders.get(j).getAsString())) loaderMatch = true;
-            if (gameMatch && loaderMatch) return candidate;
+            if (supports(candidate, gameVersion, loader)) return candidate;
         }
         return null;
     }
@@ -83,23 +102,28 @@ public final class ModrinthSingleModInstaller {
         JsonObject selected = files.get(0).getAsJsonObject();
         for (int i = 0; i < files.size(); i++) {
             JsonObject candidate = files.get(i).getAsJsonObject();
-            if (candidate.has("primary") && candidate.get("primary").getAsBoolean()) { selected = candidate; break; }
+            if (candidate.has("primary") && candidate.get("primary").getAsBoolean()) {
+                selected = candidate;
+                break;
+            }
         }
         String fileName = string(selected, "filename");
         String url = string(selected, "url");
-        if (fileName == null || url == null || fileName.contains("/") || fileName.contains("\\\\")) throw new IOException("Invalid mod file metadata.");
+        if (fileName == null || url == null || fileName.contains("/") || fileName.contains("\\\\") || !fileName.endsWith(".jar")) {
+            throw new IOException("Invalid mod file metadata.");
+        }
         if (!downloaded.add(fileName)) return;
-        String sha1 = null;
-        if (selected.has("hashes") && selected.get("hashes").isJsonObject()) sha1 = string(selected.getAsJsonObject("hashes"), "sha1");
+        String sha1 = selected.has("hashes") && selected.get("hashes").isJsonObject()
+                ? string(selected.getAsJsonObject("hashes"), "sha1") : null;
         int size = selected.has("size") ? selected.get("size").getAsInt() : 0;
         downloader.submitDownload(size, fileName, sha1, url);
     }
 
     private static String detectLoader(String versionId) {
-        String id = versionId.toLowerCase(java.util.Locale.ROOT);
+        String id = versionId.toLowerCase(Locale.ROOT);
+        if (id.contains("neoforge")) return "neoforge";
         if (id.contains("fabric")) return "fabric";
         if (id.contains("forge")) return "forge";
-        if (id.contains("neoforge")) return "neoforge";
         if (id.contains("quilt")) return "quilt";
         return null;
     }
