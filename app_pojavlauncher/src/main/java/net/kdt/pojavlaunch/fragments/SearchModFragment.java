@@ -42,6 +42,7 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
 
     private EditText mSearchEditText;
     private ImageButton mFilterButton;
+    private Button mTypeButton;
     private RecyclerView mRecyclerview;
     private ModItemAdapter mModItemAdapter;
     private ProgressBar mSearchProgressBar;
@@ -55,7 +56,7 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
     public SearchModFragment(){
         super(R.layout.fragment_mod_search);
         mSearchFilters = new SearchFilters();
-        mSearchFilters.isModpack = true;
+        mSearchFilters.isModpack = false;
     }
 
     @Override
@@ -77,6 +78,8 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         mRecyclerview = view.findViewById(R.id.search_mod_list);
         mStatusTextView = view.findViewById(R.id.search_mod_status_text);
         mFilterButton = view.findViewById(R.id.search_mod_filter);
+        mTypeButton = view.findViewById(R.id.search_mod_type);
+        updateTypeButton();
 
         mDefaultTextColor = mStatusTextView.getTextColors();
 
@@ -99,6 +102,11 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
                    mRecyclerview.getPaddingBottom());
         });
         mFilterButton.setOnClickListener(v -> displayFilterDialog());
+        mTypeButton.setOnClickListener(v -> {
+            mSearchFilters.isModpack = !mSearchFilters.isModpack;
+            updateTypeButton();
+            searchMods(mSearchEditText.getText().toString());
+        });
 
         searchMods(null);
     }
@@ -130,6 +138,10 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
                 mStatusTextView.setText(R.string.search_modpack_no_result);
                 break;
         }
+    }
+
+    private void updateTypeButton() {
+        mTypeButton.setText(mSearchFilters.isModpack ? "BUSCAR MODS" : "BUSCAR MODPACKS");
     }
 
     private void searchMods(String name) {
