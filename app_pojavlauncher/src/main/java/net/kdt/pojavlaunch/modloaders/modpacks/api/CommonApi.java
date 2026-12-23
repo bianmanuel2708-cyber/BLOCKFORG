@@ -56,6 +56,13 @@ public class CommonApi implements ModpackApi {
 
         Future<?>[] futures = new Future<?>[mModpackApis.length];
         for(int i = 0; i < mModpackApis.length; i++) {
+            // Individual mod installation is currently supported through Modrinth only.
+            if (!searchFilters.isModpack && i != Constants.SOURCE_MODRINTH) {
+                results[i] = new SearchResult();
+                results[i].results = new ModItem[0];
+                results[i].totalResultCount = 0;
+                continue;
+            }
             // If there is an array and its length is zero, this means that we've exhausted the results for this
             // search query and we don't need to actually do the search
             if(results[i] != null && results[i].results.length == 0) continue;
