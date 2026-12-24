@@ -29,6 +29,7 @@ import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.extra.ExtraConstants;
 import net.kdt.pojavlaunch.extra.ExtraCore;
 import net.kdt.pojavlaunch.modloaders.LWJGL3ifyUtils;
+import net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthSingleModInstaller;
 import net.kdt.pojavlaunch.prefs.LauncherPreferences;
 import net.kdt.pojavlaunch.progresskeeper.ProgressKeeper;
 import net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles;
@@ -55,9 +56,30 @@ public class MainMenuFragment extends Fragment {
         Button mShareLogsButton = view.findViewById(R.id.share_logs_button);
         Button mOpenDirectoryButton = view.findViewById(R.id.open_files_button);
         Button mModsButton = view.findViewById(R.id.mods_button);
+        Button mPerformanceButton = view.findViewById(R.id.performance_button);
         android.widget.TextView blockforgLabel = view.findViewById(R.id.blockforg_version_label);
         blockforgLabel.setText("BLOCKFORG · 1.21.11");
         mModsButton.setOnClickListener(v -> Tools.swapFragment(requireActivity(), SearchModFragment.class, SearchModFragment.TAG, null));
+        mPerformanceButton.setOnClickListener(v -> {
+            if (ProgressKeeper.getTaskCount() > 0) {
+                Toast.makeText(requireContext(), R.string.tasks_ongoing, Toast.LENGTH_LONG).show();
+                return;
+            }
+            android.app.Activity activity = requireActivity();
+            mPerformanceButton.setEnabled(false);
+            new Thread(() -> {
+                try {
+                    int installed = ModrinthSingleModInstaller.installPerformancePack();
+                    activity.runOnUiThread(() -> Toast.makeText(activity,
+                            "BLOCKFORG: " + installed + " mods de rendimiento instalados.", Toast.LENGTH_LONG).show());
+                } catch (Exception e) {
+                    activity.runOnUiThread(() -> Toast.makeText(activity,
+                            "No se pudo instalar el pack: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                } finally {
+                    activity.runOnUiThread(() -> mPerformanceButton.setEnabled(true));
+                }
+            }, "Blockforg-Performance-Installer").start();
+        });
 
         ImageButton mEditProfileButton = view.findViewById(R.id.edit_profile_button);
         Button mPlayButton = view.findViewById(R.id.play_button);
