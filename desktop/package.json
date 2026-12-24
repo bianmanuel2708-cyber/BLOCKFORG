@@ -1,37 +1,20 @@
 {
   "name": "blockforge-launcher",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "BLOCKFORGE Minecraft Java Launcher for Windows 11",
   "main": "main.cjs",
-  "scripts": {
-    "start": "electron .",
-    "dist": "electron-builder --win nsis"
+  "scripts": { "start": "electron .", "dist": "electron-builder --win nsis" },
+  "dependencies": {
+    "minecraft-launcher-core": "^3.18.2",
+    "prismarine-auth": "^3.1.1"
   },
-  "devDependencies": {
-    "electron": "^34.0.0",
-    "electron-builder": "^25.1.8"
-  },
+  "devDependencies": { "electron": "^34.0.0", "electron-builder": "^25.1.8" },
   "build": {
     "appId": "com.blockforge.launcher",
     "productName": "BLOCKFORGE",
-    "directories": {
-      "output": "dist"
-    },
-    "files": [
-      "main.cjs",
-      "index.html",
-      "styles.css",
-      "renderer.js"
-    ],
-    "win": {
-      "target": "nsis",
-      "artifactName": "BLOCKFORGE-Setup-${version}.${ext}"
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
-    }
+    "directories": { "output": "dist" },
+    "files": ["main.cjs", "preload.cjs", "index.html", "styles.css", "renderer.js", "node_modules/**/*"],
+    "win": { "target": "nsis", "artifactName": "BLOCKFORGE-Setup-${version}.${ext}" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "createStartMenuShortcut": true }
   }
 }
