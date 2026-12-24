@@ -68,6 +68,36 @@ public final class ModrinthSingleModInstaller {
         downloader.awaitFinish(new DownloaderProgressWrapper(R.string.modpack_download_downloading_mods, ProgressLayout.INSTALL_MODPACK));
     }
 
+    /** Installs a conservative, loader-compatible performance set from Modrinth. */
+    public static int installPerformancePack() throws IOException {
+        MinecraftProfile profile = LauncherProfiles.getCurrentProfile();
+        if (profile == null || profile.lastVersionId == null) throw new IOException("Select a Minecraft profile first.");
+        String loader = detectLoader(profile.lastVersionId);
+        if (loader == null) throw new IOException("Install Fabric, Forge, NeoForge or Quilt before installing performance mods.");
+
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("1\\\\.\\\\d+(?:\\\\.\\\\d+)?").matcher(profile.lastVersionId);
+        if (!matcher.find()) throw new IOException("Could not detect the Minecraft version in the selected profile.");
+        String gameVersion = matcher.group();
+
+        File modsDir = new File(Tools.getGameDirPath(profile), "mods");
+        if (!modsDir.exists() && !modsDir.mkdirs()) throw new IOException("Could not create the mods folder.");
+        ModDownloader downloader = new ModDownloader(modsDir, true);
+        Set<String> downloaded = new HashSet<>();
+        String[] projects = {"sodium", "lithium", "ferrite-core"};
+        int selected = 0;
+        for (String project : projects) {
+            JsonArray versions = API.get("project/" + project + "/version", JsonArray.class);
+            JsonObject compatible = chooseVersion(versions, gameVersion, loader);
+            if (compatible == null) continue;
+            int before = downloaded.size();
+            submitVersionFiles(compatible, downloader, downloaded);
+            if (downloaded.size() > before) selected++;
+        }
+        if (selected == 0) throw new IOException("No compatible performance mods were found for " + gameVersion + " (" + loader + ").");
+        downloader.awaitFinish(new DownloaderProgressWrapper(R.string.modpack_download_downloading_mods, ProgressLayout.INSTALL_MODPACK));
+        return selected;
+    }
+
     private static boolean supports(JsonObject version, String gameVersion, String loader) {
         if (version == null) return false;
         JsonArray games = version.getAsJsonArray("game_versions");
