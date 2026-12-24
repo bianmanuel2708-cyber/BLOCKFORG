@@ -96,8 +96,26 @@
                 android:drawableStart="@drawable/ic_add_modded"
                 android:text="MODS Y MODPACKS"
                 app:layout_constraintTop_toBottomOf="@id/open_files_button" />
+            <com.kdt.mcgui.LauncherMenuButton
+                android:id="@+id/performance_button"
+                style="@style/LauncherMenuButton.Universal"
+                android:layout_width="match_parent"
+                android:drawableStart="@drawable/ic_add_modded"
+                android:text="INSTALAR PACK DE RENDIMIENTO"
+                app:layout_constraintTop_toBottomOf="@id/mods_button" />
         </androidx.constraintlayout.widget.ConstraintLayout>
     </ScrollView>
+
+    <ImageView
+        android:id="@+id/blockforg_emblem"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:layout_marginStart="8dp"
+        android:layout_marginTop="3dp"
+        android:contentDescription="BLOCKFORG"
+        android:src="@drawable/blockforg_emblem"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <TextView
         android:id="@+id/blockforg_version_label"
