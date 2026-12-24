@@ -75,7 +75,7 @@ public final class ModrinthSingleModInstaller {
         String loader = detectLoader(profile.lastVersionId);
         if (loader == null) throw new IOException("Install Fabric, Forge, NeoForge or Quilt before installing performance mods.");
 
-        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("1\\\\.\\\\d+(?:\\\\.\\\\d+)?").matcher(profile.lastVersionId);
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("1\\.\\d+(?:\\.\\d+)?").matcher(profile.lastVersionId);
         if (!matcher.find()) throw new IOException("Could not detect the Minecraft version in the selected profile.");
         String gameVersion = matcher.group();
 
