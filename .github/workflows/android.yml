@@ -1,5 +1,4 @@
-
-name: Android CI
+name: BLOCKFORGE Android CI
 
 on:
   pull_request:
@@ -7,15 +6,14 @@ on:
       - 'l10n_v3_openjdk'
     types: [ opened, reopened ]
   push:
-    branches-ignore:
-      - 'l10n_v3_openjdk'
+    branches:
+      - v3_openjdk
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-22.04
     env:
-      GPLAY_KEYSTORE_PASSWORD: ${{ secrets.GPLAY_KEYSTORE_PASSWORD }}
       CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
 
     steps:
@@ -50,29 +48,14 @@ jobs:
           ./scripts/languagelist_updater.sh
           mkdir -p out
 
-      - name: Build Debug APK
+      - name: Build BLOCKFORGE APK
         run: |
           gradle :app_pojavlauncher:assembleDebug
-          cp app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/app-debug.apk
-          md5sum out/app-debug.apk > out/app-debug.md5
+          cp app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/BLOCKFORGE-Android.apk
+          md5sum out/BLOCKFORGE-Android.apk > out/BLOCKFORGE-Android.md5
 
-      - name: Upload Debug APK
+      - name: Upload BLOCKFORGE APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug (recommended)
-          path: out/app-debug.*
-
-      - name: Build Release APK
-        id: release
-        continue-on-error: true
-        run: |
-          gradle :app_pojavlauncher:assembleRelease
-          cp app_pojavlauncher/build/outputs/apk/release/app_pojavlauncher-release.apk out/app-release.apk
-          md5sum out/app-release.apk > out/app-release.md5
-
-      - name: Upload Release APK
-        if: steps.release.outcome == 'success'
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-release
-          path: out/app-release.*
+          name: BLOCKFORGE-Android-APK
+          path: out/BLOCKFORGE-Android.*
