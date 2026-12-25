@@ -71,7 +71,7 @@ public class MainMenuFragment extends Fragment {
 
     private class LauncherBridge {
         @JavascriptInterface public void play() {
-            runOnUiThread(() -> {
+            requireActivity().runOnUiThread(() -> {
                 if (!hasOnlineProfile()) {
                     hasNoOnlineProfileDialog(requireActivity());
                     return;
@@ -81,18 +81,18 @@ public class MainMenuFragment extends Fragment {
         }
 
         @JavascriptInterface public void chooseVersion() {
-            runOnUiThread(() -> {
+            requireActivity().runOnUiThread(() -> {
                 if (mVersionSpinner != null) mVersionSpinner.openProfileEditor(requireActivity());
             });
         }
 
         @JavascriptInterface public void microsoft() {
-            runOnUiThread(() -> Tools.swapFragment(requireActivity(),
+            requireActivity().runOnUiThread(() -> Tools.swapFragment(requireActivity(),
                     MicrosoftLoginFragment.class, MicrosoftLoginFragment.TAG, null));
         }
 
         @JavascriptInterface public void mods() {
-            runOnUiThread(() -> {
+            requireActivity().runOnUiThread(() -> {
                 if (!hasOnlineProfile()) {
                     hasNoOnlineProfileDialog(requireActivity());
                     return;
@@ -102,7 +102,7 @@ public class MainMenuFragment extends Fragment {
         }
 
         @JavascriptInterface public void resources() {
-            runOnUiThread(() -> {
+            requireActivity().runOnUiThread(() -> {
                 File dir = new File(Tools.DIR_GAME_HOME, "resourcepacks");
                 if (!dir.exists()) dir.mkdirs();
                 openPath(requireActivity(), dir, false);
@@ -110,7 +110,7 @@ public class MainMenuFragment extends Fragment {
         }
 
         @JavascriptInterface public void worlds() {
-            runOnUiThread(() -> {
+            requireActivity().runOnUiThread(() -> {
                 File dir = new File(Tools.DIR_GAME_HOME, "saves");
                 if (!dir.exists()) dir.mkdirs();
                 openPath(requireActivity(), dir, false);
